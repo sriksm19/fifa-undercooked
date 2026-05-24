@@ -5,7 +5,7 @@ import type { Ball } from './Ball';
 const RADIUS = 16;
 const SLIDE_SPEED = 180;
 const DIVE_SPEED = 500;
-const DIVE_LOCK = 1200;   // ms locked after dive
+const DIVE_LOCK = 600;    // ms locked after dive
 const RUSH_DISTANCE = 160; // max px off line in 1v1
 
 export type GKSide = 'left' | 'right';
@@ -18,6 +18,7 @@ export class Goalkeeper {
 
   private isDiving = false;
   private diveTimer = 0;
+  private diveTargetY = 0;
   private isRushing = false;
 
   constructor(scene: Phaser.Scene, side: GKSide) {
@@ -51,7 +52,9 @@ export class Goalkeeper {
   update(delta: number, ball: Ball, attackers: { x: number; y: number }[]) {
     if (this.isDiving) {
       this.diveTimer -= delta;
-      if (this.diveTimer <= 0) {
+      const reachedTarget = Math.abs(this.sprite.y - this.diveTargetY) < 6
+                         && Math.abs(this.sprite.x - this.lineX) < 6;
+      if (this.diveTimer <= 0 || reachedTarget) {
         this.isDiving = false;
         this.sprite.setVelocity(0, 0);
         this.sprite.setX(this.lineX);
@@ -106,6 +109,7 @@ export class Goalkeeper {
 
     this.isDiving = true;
     this.diveTimer = DIVE_LOCK;
+    this.diveTargetY = clamped;
 
     const dy = clamped - this.sprite.y;
     const dx = this.lineX - this.sprite.x;
