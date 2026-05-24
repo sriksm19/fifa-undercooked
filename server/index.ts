@@ -42,7 +42,7 @@ app.get('/env.js', (_req, res) => {
 app.get('/', (_req, res) =>
   res.sendFile(join(ROOT, 'public/lobby.html'))
 );
-app.get('/controller', (_req, res) =>
+app.get(['/controller', '/controller/'], (_req, res) =>
   res.sendFile(join(ROOT, 'public/controller.html'))
 );
 
