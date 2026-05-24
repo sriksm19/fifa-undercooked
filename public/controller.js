@@ -80,13 +80,18 @@ function initUtilButtons() {
     socket.emit('input', { pause: true });
   });
 
-  document.getElementById('btnFullscreen').addEventListener('click', () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+  const btnFS = document.getElementById('btnFullscreen');
+  function toggleFullscreen() {
+    const el = document.documentElement;
+    const isFS = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!isFS) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el).catch(() => {});
     } else {
-      document.exitFullscreen?.();
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document).catch(() => {});
     }
-  });
+  }
+  btnFS.addEventListener('touchend', (e) => { e.preventDefault(); toggleFullscreen(); }, { passive: false });
+  btnFS.addEventListener('click', toggleFullscreen);
 }
 
 // Joystick via nipplejs
