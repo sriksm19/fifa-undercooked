@@ -28,8 +28,7 @@ export class Ball {
     this.sprite = scene.physics.add.image(x, y, TEXTURE_KEY);
     const body = this.sprite.body as Phaser.Physics.Arcade.Body;
     body.setCircle(RADIUS);
-    this.sprite.setCollideWorldBounds(true);
-    this.sprite.setBounce(BALL_BOUNCE);
+    this.sprite.setCollideWorldBounds(false); // bounds handled manually in MatchScene
     this.sprite.setDrag(BALL_DRAG);
     this.sprite.setMaxVelocity(BALL_MAX_SPEED);
     this.sprite.setDepth(2);

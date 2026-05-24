@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PLAYER_DRAG, PLAYER_SPEED } from '../constants';
+import { PLAYER_DRAG, PLAYER_SPEED, PITCH } from '../constants';
 import type { Movement } from '../input/InputManager';
 
 const RADIUS = 16;
@@ -45,7 +45,7 @@ export class Player {
 
     this.sprite = scene.physics.add.image(x, y, key);
     (this.sprite.body as Phaser.Physics.Arcade.Body).setCircle(RADIUS);
-    this.sprite.setCollideWorldBounds(true);
+    this.sprite.setCollideWorldBounds(false); // clamped manually in update()
     this.sprite.setDrag(PLAYER_DRAG);
     this.sprite.setMaxVelocity(PLAYER_SPEED);
     this.sprite.setDepth(3);
@@ -93,6 +93,10 @@ export class Player {
   }
 
   update(delta: number) {
+    // Clamp to pitch boundaries
+    this.sprite.x = Phaser.Math.Clamp(this.sprite.x, PITCH.x + RADIUS, PITCH.x + PITCH.w - RADIUS);
+    this.sprite.y = Phaser.Math.Clamp(this.sprite.y, PITCH.y + RADIUS, PITCH.y + PITCH.h - RADIUS);
+
     this.indicator.setPosition(this.sprite.x, this.sprite.y);
 
     if (this.isLunging) {
