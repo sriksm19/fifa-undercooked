@@ -43,14 +43,14 @@ export class InputManager {
     // WASD repurposed as actions (FIFA-style) — movement is arrows only
     this.wasd = {
       up:    kb.addKey(Phaser.Input.Keyboard.KeyCodes.W), // switch
-      down:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.S), // tackle
-      left:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.A), // pass
+      down:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.S), // pass
+      left:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.A), // tackle
       right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D), // shoot
     };
     this.keys = {
-      pass:   this.wasd.left,                              // A
+      pass:   this.wasd.down,                              // S
       shoot:  this.wasd.right,                             // D (hold)
-      tackle: this.wasd.down,                              // S
+      tackle: this.wasd.left,                              // A
       switch: this.wasd.up,                                // W
     };
   }
