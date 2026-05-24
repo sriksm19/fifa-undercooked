@@ -1,5 +1,7 @@
 import express from 'express';
-import { createServer } from 'http';
+import { createServer as createHttpServer } from 'http';
+import { createServer as createHttpsServer } from 'https';
+import { existsSync, readFileSync } from 'fs';
 import { Server } from 'socket.io';
 import QRCode from 'qrcode';
 import { networkInterfaces } from 'os';
@@ -24,7 +26,16 @@ function getLocalIP(): string {
 // ── Server setup ──────────────────────────────────────────────────────────────
 
 const app = express();
-const httpServer = createServer(app);
+
+const certFile = join(ROOT, 'certs/cert.pem');
+const keyFile  = join(ROOT, 'certs/key.pem');
+const USE_HTTPS = IS_DEV && existsSync(certFile) && existsSync(keyFile);
+const SCHEME    = USE_HTTPS ? 'https' : 'http';
+
+const httpServer = USE_HTTPS
+  ? createHttpsServer({ cert: readFileSync(certFile), key: readFileSync(keyFile) }, app)
+  : createHttpServer(app);
+
 const io = new Server(httpServer);
 
 // Explicit routes first — before static, so they always win
@@ -114,8 +125,8 @@ io.on('connection', async (socket) => {
       lobbyClients.add(socket.id);
       const localIP = getLocalIP();
       const controllerURL = process.env.PUBLIC_URL
-      ? `${process.env.PUBLIC_URL}/controller/`
-      : `http://${localIP}:${PORT}/controller/`;
+        ? `${process.env.PUBLIC_URL}/controller/`
+        : `${SCHEME}://${localIP}:${PORT}/controller/`;
       const qrDataURL = await QRCode.toDataURL(controllerURL, { width: 200 });
       socket.emit('init', { qrDataURL, controllerURL });
       socket.emit('lobbyState', lobbyState());
@@ -192,6 +203,7 @@ io.on('connection', async (socket) => {
 httpServer.listen(PORT, '0.0.0.0', () => {
   const localIP = getLocalIP();
   console.log(`\nServer running`);
-  console.log(`  Laptop (game):   http://localhost:${PORT}`);
-  console.log(`  Phone (ctrl):    http://${localIP}:${PORT}/controller/\n`);
+  console.log(`  Laptop (game):   ${SCHEME}://localhost:${PORT}`);
+  console.log(`  Phone (ctrl):    ${SCHEME}://${localIP}:${PORT}/controller/\n`);
+  if (USE_HTTPS) console.log('  HTTPS enabled via mkcert certs\n');
 });
