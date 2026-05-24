@@ -7,6 +7,7 @@ import { PossessionSystem } from '../systems/PossessionSystem';
 import { PowerBar } from '../ui/PowerBar';
 import { HUD } from '../ui/HUD';
 import { FieldAI } from '../ai/FieldAI';
+import { SocketManager } from '../net/SocketManager';
 import {
   PITCH, GOAL_H, GOAL_DEPTH,
   COLOR_TEAM_A, COLOR_TEAM_B,
@@ -45,6 +46,7 @@ export class MatchScene extends Phaser.Scene {
   private powerBar!: PowerBar;
   private hud!: HUD;
   private input!: InputManager;
+  private socketManager!: SocketManager;
 
   // Match state
   private matchState: MatchState = 'kickoff';
@@ -96,8 +98,24 @@ export class MatchScene extends Phaser.Scene {
     this.physics.add.collider(this.ball.sprite, this.gkA.sprite, () => this.onGKCollide('left'));
     this.physics.add.collider(this.ball.sprite, this.gkB.sprite, () => this.onGKCollide('right'));
 
+    // Socket.io — receive phone controller input
+    this.socketManager = new SocketManager(this.input);
+
+    // ESC → pause menu
+    this.input.keyboard!.on('keydown-ESC', () => {
+      if (this.matchState === 'finished') return;
+      this.scene.pause('MatchScene');
+      this.scene.launch('PauseScene');
+    });
+
     // Start with a kick-off
     this.startKickoff('A');
+  }
+
+  // ── Lifecycle ────────────────────────────────────────────────────────────────
+
+  shutdown() {
+    this.socketManager?.destroy();
   }
 
   // ── Update ──────────────────────────────────────────────────────────────────

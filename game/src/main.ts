@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MatchScene } from './scenes/MatchScene';
+import { PauseScene } from './scenes/PauseScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -14,7 +15,7 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [MatchScene],
+  scene: [MatchScene, PauseScene],
 };
 
 new Phaser.Game(config);

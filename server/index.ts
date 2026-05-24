@@ -50,6 +50,7 @@ const devices = new Map<string, Device>();
 let keyboardA = false;
 let keyboardB = false;
 const lobbyClients = new Set<string>();
+let gameSocketId: string | null = null; // the Phaser game client
 
 function lobbyState() {
   return {
@@ -87,7 +88,13 @@ function validateConfig(): string | null {
 io.on('connection', async (socket) => {
   console.log(`[connect] ${socket.id}`);
 
-  socket.on('joinLobby', async (data: { name?: string; isLobby?: boolean }) => {
+  socket.on('joinLobby', async (data: { name?: string; isLobby?: boolean; isGame?: boolean }) => {
+    if (data.isGame) {
+      gameSocketId = socket.id;
+      console.log(`[game] Phaser client connected: ${socket.id}`);
+      return;
+    }
+
     if (data.isLobby) {
       lobbyClients.add(socket.id);
       const localIP = getLocalIP();
@@ -147,13 +154,17 @@ io.on('connection', async (socket) => {
   });
 
   socket.on('input', (data: unknown) => {
-    // Phase 1: log only. Phase 2+: forward to game engine.
-    console.log(`[input] ${socket.id}:`, JSON.stringify(data));
+    if (!gameSocketId) return;
+    // Find which team this phone belongs to and forward to game
+    const device = devices.get(socket.id);
+    if (!device?.team) return;
+    io.to(gameSocketId).emit('controllerInput', { team: device.team, ...(data as object) });
   });
 
   socket.on('disconnect', () => {
     devices.delete(socket.id);
     lobbyClients.delete(socket.id);
+    if (gameSocketId === socket.id) gameSocketId = null;
     console.log(`[disconnect] ${socket.id}`);
     broadcastLobby();
   });
