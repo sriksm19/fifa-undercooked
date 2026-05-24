@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: 'game',
+  base: command === 'build' ? '/game/' : '/',
   build: {
     outDir: '../dist/game',
     emptyOutDir: true,
@@ -15,4 +16,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

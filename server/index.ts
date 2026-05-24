@@ -27,23 +27,30 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer);
 
-app.use(express.static(join(ROOT, 'public')));
-app.use(
-  '/libs/nipplejs',
-  express.static(join(ROOT, 'node_modules/nipplejs/dist'))
-);
-
-// Expose build-time env to client JS
-app.get('/env.js', (_req, res) => {
-  res.type('application/javascript');
-  res.send(`window.__IS_DEV__=${IS_DEV};window.__VITE_PORT__=${VITE_PORT};`);
-});
-
+// Explicit routes first — before static, so they always win
 app.get('/', (_req, res) =>
   res.sendFile(join(ROOT, 'public/lobby.html'))
 );
 app.get(['/controller', '/controller/'], (_req, res) =>
   res.sendFile(join(ROOT, 'public/controller.html'))
+);
+app.get('/env.js', (_req, res) => {
+  res.type('application/javascript');
+  res.send(`window.__IS_DEV__=${IS_DEV};window.__VITE_PORT__=${VITE_PORT};`);
+});
+
+// Prod: serve built Vite game from dist/game/
+if (!IS_DEV) {
+  app.use('/game', express.static(join(ROOT, 'dist/game')));
+  app.get('/game', (_req, res) =>
+    res.sendFile(join(ROOT, 'dist/game/index.html'))
+  );
+}
+
+app.use(express.static(join(ROOT, 'public')));
+app.use(
+  '/libs/nipplejs',
+  express.static(join(ROOT, 'node_modules/nipplejs/dist'))
 );
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -106,7 +113,7 @@ io.on('connection', async (socket) => {
     if (data.isLobby) {
       lobbyClients.add(socket.id);
       const localIP = getLocalIP();
-      const controllerURL = `http://${localIP}:${PORT}/controller`;
+      const controllerURL = `http://${localIP}:${PORT}/controller/`;
       const qrDataURL = await QRCode.toDataURL(controllerURL, { width: 200 });
       socket.emit('init', { qrDataURL, controllerURL });
       socket.emit('lobbyState', lobbyState());
@@ -184,5 +191,5 @@ httpServer.listen(PORT, '0.0.0.0', () => {
   const localIP = getLocalIP();
   console.log(`\nServer running`);
   console.log(`  Laptop (game):   http://localhost:${PORT}`);
-  console.log(`  Phone (ctrl):    http://${localIP}:${PORT}/controller\n`);
+  console.log(`  Phone (ctrl):    http://${localIP}:${PORT}/controller/\n`);
 });
