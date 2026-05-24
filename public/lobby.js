@@ -104,8 +104,9 @@ startBtn.addEventListener('click', () => {
 socket.on('matchStarted', (config) => {
   console.log('Match config:', config);
   const configParam = encodeURIComponent(JSON.stringify(config));
+  const proto = window.location.protocol;
   const gameURL = window.__IS_DEV__
-    ? `http://${window.location.hostname}:${window.__VITE_PORT__}?matchConfig=${configParam}`
+    ? `${proto}//${window.location.hostname}:${window.__VITE_PORT__}?matchConfig=${configParam}`
     : `/game?matchConfig=${configParam}`;
   window.location.href = gameURL;
 });

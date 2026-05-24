@@ -20,7 +20,7 @@ export class PauseScene extends Phaser.Scene {
       this.scene.stop('PauseScene');
       this.scene.stop('MatchScene');
       window.location.href = import.meta.env.DEV
-        ? `http://${window.location.hostname}:3000`
+        ? `${window.location.protocol}//${window.location.hostname}:3000`
         : '/';
     });
 
