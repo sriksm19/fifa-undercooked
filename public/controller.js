@@ -81,7 +81,13 @@ function initUtilButtons() {
   });
 
   const btnFS = document.getElementById('btnFullscreen');
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
   function toggleFullscreen() {
+    if (isIOS) {
+      showToast('Tap Share ⎙ → "Add to Home Screen" to play fullscreen on iOS');
+      return;
+    }
     const el = document.documentElement;
     const isFS = document.fullscreenElement || document.webkitFullscreenElement;
     if (!isFS) {
@@ -124,6 +130,14 @@ function initButtons() {
   bindButton('btnShoot',  'shoot',  true);   // hold-sensitive
   bindButton('btnTackle', 'tackle', false);
   bindButton('btnSwitch', 'switch', false);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);color:#fff;padding:10px 18px;border-radius:12px;font-size:0.8rem;text-align:center;max-width:80vw;z-index:999;pointer-events:none';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
 }
 
 function bindButton(id, key, holdSensitive) {
