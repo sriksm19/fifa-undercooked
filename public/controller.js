@@ -82,10 +82,11 @@ function initUtilButtons() {
 
   const btnFS = document.getElementById('btnFullscreen');
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
 
   function toggleFullscreen() {
-    if (isIOS) {
-      showToast('Tap Share ⎙ → "Add to Home Screen" to play fullscreen on iOS');
+    if (isIOS && !isStandalone) {
+      showToast('iOS tip: Safari → Share ⎙ → "Add to Home Screen" → open from there for fullscreen');
       return;
     }
     const el = document.documentElement;
