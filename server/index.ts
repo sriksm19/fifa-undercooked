@@ -126,7 +126,7 @@ io.on('connection', async (socket) => {
       const localIP = getLocalIP();
       const controllerURL = process.env.PUBLIC_URL
         ? `${process.env.PUBLIC_URL}/controller/`
-        : `${SCHEME}://${localIP}:${PORT}/controller/`;
+        : `${SCHEME}://${localIP}:${IS_DEV ? VITE_PORT : PORT}/controller/`;
       const qrDataURL = await QRCode.toDataURL(controllerURL, { width: 200 });
       socket.emit('init', { qrDataURL, controllerURL });
       socket.emit('lobbyState', lobbyState());
@@ -203,7 +203,8 @@ io.on('connection', async (socket) => {
 httpServer.listen(PORT, '0.0.0.0', () => {
   const localIP = getLocalIP();
   console.log(`\nServer running`);
-  console.log(`  Laptop (game):   ${SCHEME}://localhost:${PORT}`);
-  console.log(`  Phone (ctrl):    ${SCHEME}://${localIP}:${PORT}/controller/\n`);
+  const displayPort = IS_DEV ? VITE_PORT : PORT;
+  console.log(`  Laptop (game):   ${SCHEME}://localhost:${IS_DEV ? VITE_PORT : PORT}`);
+  console.log(`  Phone (ctrl):    ${SCHEME}://${localIP}:${displayPort}/controller/\n`);
   if (USE_HTTPS) console.log('  HTTPS enabled via mkcert certs\n');
 });
