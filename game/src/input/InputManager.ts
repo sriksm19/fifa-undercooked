@@ -40,17 +40,18 @@ export class InputManager {
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard!;
     this.cursors = kb.createCursorKeys();
+    // WASD repurposed as actions (FIFA-style) — movement is arrows only
     this.wasd = {
-      up:    kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      down:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      left:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      up:    kb.addKey(Phaser.Input.Keyboard.KeyCodes.W), // switch
+      down:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.S), // tackle
+      left:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.A), // pass
+      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D), // shoot
     };
     this.keys = {
-      pass:   kb.addKey(Phaser.Input.Keyboard.KeyCodes.F),
-      shoot:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-      tackle: kb.addKey(Phaser.Input.Keyboard.KeyCodes.G),
-      switch: kb.addKey(Phaser.Input.Keyboard.KeyCodes.TAB),
+      pass:   this.wasd.left,                              // A
+      shoot:  this.wasd.right,                             // D (hold)
+      tackle: this.wasd.down,                              // S
+      switch: this.wasd.up,                                // W
     };
   }
 
@@ -83,10 +84,10 @@ export class InputManager {
 
   private getKeyboardMovement(): Movement {
     let x = 0, y = 0;
-    if (this.cursors.left.isDown  || this.wasd.left.isDown)  x = -1;
-    if (this.cursors.right.isDown || this.wasd.right.isDown) x =  1;
-    if (this.cursors.up.isDown    || this.wasd.up.isDown)    y = -1;
-    if (this.cursors.down.isDown  || this.wasd.down.isDown)  y =  1;
+    if (this.cursors.left.isDown)  x = -1;
+    if (this.cursors.right.isDown) x =  1;
+    if (this.cursors.up.isDown)    y = -1;
+    if (this.cursors.down.isDown)  y =  1;
     // Normalize diagonal
     if (x !== 0 && y !== 0) { x *= 0.707; y *= 0.707; }
     return { x, y };
