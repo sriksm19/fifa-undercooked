@@ -113,7 +113,9 @@ io.on('connection', async (socket) => {
     if (data.isLobby) {
       lobbyClients.add(socket.id);
       const localIP = getLocalIP();
-      const controllerURL = `http://${localIP}:${PORT}/controller/`;
+      const controllerURL = process.env.PUBLIC_URL
+      ? `${process.env.PUBLIC_URL}/controller/`
+      : `http://${localIP}:${PORT}/controller/`;
       const qrDataURL = await QRCode.toDataURL(controllerURL, { width: 200 });
       socket.emit('init', { qrDataURL, controllerURL });
       socket.emit('lobbyState', lobbyState());
