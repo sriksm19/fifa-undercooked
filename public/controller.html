@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Football — Controller</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background: #0a1a0a;
+      color: #e8f5e9;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* ── Screens ─────────────────────────────────────────────────── */
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      transition: opacity 0.2s;
+    }
+
+    .screen.hidden { display: none; }
+
+    /* Join screen */
+    #joinScreen h1 { font-size: 1.6rem; font-weight: 800; color: #69f0ae; }
+    #joinScreen p  { font-size: 0.9rem; color: #81c784; text-align: center; }
+
+    #nameInput {
+      background: #0d2b0d;
+      border: 1px solid #2e7d32;
+      border-radius: 10px;
+      color: #e8f5e9;
+      font-size: 1.1rem;
+      padding: 12px 18px;
+      width: 100%;
+      max-width: 280px;
+      text-align: center;
+      outline: none;
+    }
+
+    #joinBtn {
+      background: #2e7d32;
+      color: #e8f5e9;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 40px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    /* Waiting screen */
+    #waitingScreen h2 { font-size: 1.2rem; font-weight: 700; color: #69f0ae; }
+    #waitingScreen p  { font-size: 0.85rem; color: #81c784; text-align: center; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #1b5e20;
+      border-top-color: #69f0ae;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Controller screen ──────────────────────────────────────── */
+
+    #controllerScreen {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 20px 28px 40px;
+    }
+
+    .team-badge {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 4px 14px;
+      border-radius: 20px;
+    }
+    .team-badge.A { background: #1565c0; color: #e3f2fd; }
+    .team-badge.B { background: #b71c1c; color: #ffebee; }
+
+    /* Joystick zone */
+    #joystickZone {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      border: 2px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* Buttons */
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      -webkit-tap-highlight-color: transparent;
+      transition: filter 0.1s, transform 0.1s;
+    }
+
+    .btn:active, .btn.pressed {
+      filter: brightness(1.4);
+      transform: scale(0.92);
+    }
+
+    .btn .icon { font-size: 1.3rem; line-height: 1; }
+
+    .btn-pass    { background: #1565c0; color: #e3f2fd; }
+    .btn-shoot   { background: #b71c1c; color: #ffebee; }
+    .btn-tackle  { background: #e65100; color: #fff3e0; }
+    .btn-switch  { background: #4a148c; color: #f3e5f5; }
+  </style>
+</head>
+<body>
+
+  <!-- Join screen -->
+  <div class="screen" id="joinScreen">
+    <h1>⚽ Football</h1>
+    <p>Enter your name to join the game</p>
+    <input id="nameInput" type="text" placeholder="Your name" maxlength="20" autocomplete="off" />
+    <button id="joinBtn">Join Game</button>
+  </div>
+
+  <!-- Waiting for role -->
+  <div class="screen hidden" id="waitingScreen">
+    <div class="spinner"></div>
+    <h2>Connected!</h2>
+    <p>Waiting for the host<br/>to assign your team...</p>
+    <p id="deviceName" style="color:#69f0ae; font-weight:700;"></p>
+  </div>
+
+  <!-- Controller -->
+  <div class="screen hidden" id="controllerScreen">
+    <div class="team-badge" id="teamBadge">Team A</div>
+    <div id="joystickZone"></div>
+    <div class="buttons">
+      <button class="btn btn-pass"   id="btnPass">
+        <span class="icon">🎯</span>Pass
+      </button>
+      <button class="btn btn-shoot"  id="btnShoot">
+        <span class="icon">⚽</span>Shoot
+      </button>
+      <button class="btn btn-tackle" id="btnTackle">
+        <span class="icon">🦵</span>Tackle
+      </button>
+      <button class="btn btn-switch" id="btnSwitch">
+        <span class="icon">🔄</span>Switch
+      </button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/libs/nipplejs/nipplejs.js"></script>
+  <script src="/controller.js"></script>
+</body>
+</html>

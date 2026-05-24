@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football — Lobby</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a1a0a;
+      color: #e8f5e9;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 24px;
+      gap: 32px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #69f0ae;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 32px;
+      width: 100%;
+      max-width: 860px;
+      align-items: start;
+    }
+
+    /* QR Panel */
+    .qr-panel {
+      background: #0d2b0d;
+      border: 1px solid #1b5e20;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-width: 200px;
+    }
+
+    .qr-panel h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #81c784; }
+    .qr-panel img { width: 160px; height: 160px; border-radius: 8px; background: #fff; padding: 4px; }
+    .qr-url { font-size: 0.7rem; color: #66bb6a; word-break: break-all; text-align: center; }
+
+    /* Lobby Panel */
+    .lobby-panel {
+      background: #0d2b0d;
+      border: 1px solid #1b5e20;
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .team-section h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #81c784;
+      margin-bottom: 12px;
+    }
+
+    .keyboard-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: #a5d6a7;
+    }
+
+    .keyboard-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #69f0ae;
+      cursor: pointer;
+    }
+
+    .devices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .device-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #143a14;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .device-name { display: flex; align-items: center; gap: 8px; }
+    .device-name .dot { width: 8px; height: 8px; border-radius: 50%; background: #69f0ae; }
+
+    .device-row select {
+      background: #0a1a0a;
+      color: #e8f5e9;
+      border: 1px solid #2e7d32;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .empty-hint {
+      font-size: 0.8rem;
+      color: #4caf50;
+      font-style: italic;
+      padding: 8px 0;
+    }
+
+    .divider { border: none; border-top: 1px solid #1b5e20; }
+
+    /* Bottom bar */
+    .bottom-bar {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .error-msg {
+      color: #ef9a9a;
+      font-size: 0.85rem;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    button#startBtn {
+      background: #2e7d32;
+      color: #e8f5e9;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 48px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button#startBtn:hover:not(:disabled) { background: #388e3c; transform: scale(1.02); }
+    button#startBtn:disabled { background: #1b5e20; color: #4caf50; cursor: not-allowed; }
+
+    .match-started {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #69f0ae;
+      text-align: center;
+      animation: pulse 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <h1>⚽ Football</h1>
+
+  <div class="grid">
+    <!-- QR Panel -->
+    <div class="qr-panel">
+      <h2>Join on Phone</h2>
+      <img id="qrImg" src="" alt="QR Code" />
+      <div class="qr-url" id="qrUrl">Loading...</div>
+    </div>
+
+    <!-- Lobby Panel -->
+    <div class="lobby-panel">
+      <!-- Team A -->
+      <div class="team-section">
+        <h2>Team A</h2>
+        <div class="keyboard-row">
+          <input type="checkbox" id="keyboardA" />
+          <label for="keyboardA">Keyboard player</label>
+        </div>
+        <div class="devices-list" id="teamA-devices">
+          <div class="empty-hint">No phones assigned yet.</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Team B -->
+      <div class="team-section">
+        <h2>Team B</h2>
+        <div class="keyboard-row">
+          <input type="checkbox" id="keyboardB" />
+          <label for="keyboardB">Keyboard player</label>
+        </div>
+        <div class="devices-list" id="teamB-devices">
+          <div class="empty-hint">No phones assigned — will be AI.</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Unassigned -->
+      <div class="team-section">
+        <h2>Connected — Unassigned</h2>
+        <div class="devices-list" id="unassigned-devices">
+          <div class="empty-hint">Waiting for phones to connect...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="error-msg" id="errorMsg"></div>
+    <button id="startBtn" disabled>Start Match</button>
+    <div class="match-started" id="matchStarted" style="display:none">Match Started!</div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/lobby.js"></script>
+</body>
+</html>
