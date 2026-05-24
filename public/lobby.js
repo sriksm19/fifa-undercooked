@@ -103,9 +103,11 @@ startBtn.addEventListener('click', () => {
 
 socket.on('matchStarted', (config) => {
   console.log('Match config:', config);
-  startBtn.style.display = 'none';
-  matchStarted.style.display = 'block';
-  // Phase 2: redirect to game page
+  // Game runs on Vite dev server (port 5173) or same origin in production
+  const gameURL = window.location.port === '3000'
+    ? `http://${window.location.hostname}:5173`
+    : '/game';
+  window.location.href = gameURL;
 });
 
 socket.on('configError', (msg) => {
