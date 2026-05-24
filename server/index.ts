@@ -10,7 +10,7 @@ import { join } from 'path';
 const ROOT = process.cwd();
 const PORT = 3000;
 const VITE_PORT = 5173;
-const IS_DEV = process.argv.some(arg => arg.includes('tsx'));
+const IS_DEV = process.argv[1]?.endsWith('.ts') ?? false;
 
 function getLocalIP(): string {
   const nets = networkInterfaces();
