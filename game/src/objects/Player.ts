@@ -12,6 +12,7 @@ export class Player {
 
   isLunging = false;
   private lungeTimer = 0;
+  private ballCooldownUntil = 0;
 
   private indicator: Phaser.GameObjects.Arc;
 
@@ -72,6 +73,14 @@ export class Player {
 
   faceToward(tx: number, ty: number) {
     this.facingAngle = Math.atan2(ty - this.y, tx - this.x);
+  }
+
+  setBallCooldown(time: number, duration = 450) {
+    this.ballCooldownUntil = time + duration;
+  }
+
+  canPickupBall(time: number): boolean {
+    return time > this.ballCooldownUntil;
   }
 
   startLunge() {

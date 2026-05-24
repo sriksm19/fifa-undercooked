@@ -3,16 +3,15 @@ import type { Ball } from '../objects/Ball';
 import type { Player } from '../objects/Player';
 
 const PICKUP_RADIUS = 36;
-const ATTACH_DIST = 26; // how far ahead of player the ball sits
+const ATTACH_DIST = 26;
 
 export class PossessionSystem {
   owner: Player | null = null;
 
-  // Try to give the ball to the first player close enough (if ball is loose)
-  tryPickup(ball: Ball, players: Player[]) {
+  tryPickup(ball: Ball, players: Player[], time: number) {
     if (this.owner) return;
     for (const p of players) {
-      if (p.isLunging) continue;
+      if (p.isLunging || !p.canPickupBall(time)) continue;
       const dist = Phaser.Math.Distance.Between(p.x, p.y, ball.x, ball.y);
       if (dist < PICKUP_RADIUS) {
         this.owner = p;
@@ -22,7 +21,6 @@ export class PossessionSystem {
     }
   }
 
-  // Called every frame — keeps ball glued to owner's feet
   update(ball: Ball) {
     if (!this.owner) return;
     const angle = this.owner.facingAngle;
@@ -32,15 +30,15 @@ export class PossessionSystem {
     );
   }
 
-  // Drop ball in place (before a kick/pass)
-  release(ball: Ball) {
+  release(ball: Ball, time: number) {
+    if (this.owner) this.owner.setBallCooldown(time);
     this.owner = null;
-    const body = ball.sprite.body as Phaser.Physics.Arcade.Body;
-    body.enable = true;
+    (ball.sprite.body as Phaser.Physics.Arcade.Body).enable = true;
   }
 
-  // Steal — pop ball away at a given angle (tackle)
-  steal(ball: Ball, angle: number, speed = 240) {
+  steal(ball: Ball, angle: number, speed: number, time: number) {
+    // Tackled player gets a longer cooldown; tackler gets a short one
+    if (this.owner) this.owner.setBallCooldown(time, 700);
     this.owner = null;
     const body = ball.sprite.body as Phaser.Physics.Arcade.Body;
     body.enable = true;

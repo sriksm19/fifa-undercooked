@@ -81,7 +81,7 @@ export class MatchScene extends Phaser.Scene {
         this.isCharging = false;
         this.powerBar.draw(0, 0, 0, false);
         if (hasBall) {
-          this.possession.release(this.ball);
+          this.possession.release(this.ball, time);
           const speed = KICK_SPEED_MIN + power * (KICK_SPEED_MAX - KICK_SPEED_MIN);
           this.ball.applyKick(cp.facingAngle, speed);
         }
@@ -94,7 +94,7 @@ export class MatchScene extends Phaser.Scene {
     if (passJustPressed && hasBall) {
       const teammate = this.nearestTeammate(cp, this.teamA);
       if (teammate) {
-        this.possession.release(this.ball);
+        this.possession.release(this.ball, time);
         const angle = Math.atan2(teammate.y - cp.y, teammate.x - cp.x);
         this.ball.applyKick(angle, PASS_SPEED);
         this.transferControl(teammate); // immediately — user moves receiver now
@@ -115,7 +115,7 @@ export class MatchScene extends Phaser.Scene {
         if (dist <= TACKLE_RANGE) {
           const popAngle = Math.atan2(ballOwner.y - cp.y, ballOwner.x - cp.x)
             + (Math.random() - 0.5) * 1.2;
-          this.possession.steal(this.ball, popAngle);
+          this.possession.steal(this.ball, popAngle, 240, time);
         } else {
           cp.startLunge();
         }
@@ -126,11 +126,7 @@ export class MatchScene extends Phaser.Scene {
 
     // ── Loose ball pickup ─────────────────────────────────────────────────────
     if (!this.possession.owner) {
-      this.possession.tryPickup(this.ball, this.teamA);
-      // If teammate picks up loose ball and they're not controlled → auto-switch
-      if (this.possession.owner && this.possession.owner !== cp) {
-        this.transferControl(this.possession.owner);
-      }
+      this.possession.tryPickup(this.ball, this.teamA, time);
     }
 
     // ── Sync possessed ball position ──────────────────────────────────────────

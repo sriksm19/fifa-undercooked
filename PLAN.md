@@ -344,11 +344,11 @@ Buttons are large, touch-friendly (min 60×60px). Visual feedback (highlight) on
 
 | Action | Keyboard | Phone |
 |--------|----------|-------|
-| Move | WASD or Arrow keys | Left virtual joystick |
-| Pass | F | Button A |
-| Shoot (hold + release) | Space | Button B |
-| Tackle | G | Button C |
-| Switch player | Tab | Button D |
+| Move | Arrow keys | Left virtual joystick |
+| Pass | S | Button A |
+| Shoot (hold + release) | D | Button B |
+| Tackle | A | Button C |
+| Switch player | W | Button D |
 
 ---
 
