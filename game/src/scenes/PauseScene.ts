@@ -19,7 +19,7 @@ export class PauseScene extends Phaser.Scene {
     this.makeButton(500, 380, 'Back to Lobby', () => {
       this.scene.stop('PauseScene');
       this.scene.stop('MatchScene');
-      window.location.href = window.location.port === '5173'
+      window.location.href = import.meta.env.DEV
         ? `http://${window.location.hostname}:3000`
         : '/';
     });

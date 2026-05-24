@@ -7,6 +7,8 @@ import { join } from 'path';
 
 const ROOT = process.cwd();
 const PORT = 3000;
+const VITE_PORT = 5173;
+const IS_DEV = process.argv.some(arg => arg.includes('tsx'));
 
 function getLocalIP(): string {
   const nets = networkInterfaces();
@@ -30,6 +32,12 @@ app.use(
   '/libs/nipplejs',
   express.static(join(ROOT, 'node_modules/nipplejs/dist'))
 );
+
+// Expose build-time env to client JS
+app.get('/env.js', (_req, res) => {
+  res.type('application/javascript');
+  res.send(`window.__IS_DEV__=${IS_DEV};window.__VITE_PORT__=${VITE_PORT};`);
+});
 
 app.get('/', (_req, res) =>
   res.sendFile(join(ROOT, 'public/lobby.html'))
