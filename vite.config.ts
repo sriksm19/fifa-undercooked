@@ -1,6 +1,7 @@
 import { defineConfig, Plugin } from 'vite';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { resolve, extname } from 'path';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const certFile = resolve(__dirname, 'certs/cert.pem');
 const keyFile  = resolve(__dirname, 'certs/key.pem');
@@ -72,7 +73,11 @@ function devLobbyPlugin(): Plugin {
 export default defineConfig(({ command }) => ({
   root: 'game',
   base: command === 'build' ? '/game/' : '/',
-  plugins: command === 'build' ? [] : [devLobbyPlugin()],
+  plugins: command === 'build' ? [] : [
+    devLobbyPlugin(),
+    // basicSsl provides HTTPS when no mkcert certs exist; mkcert (server.https) takes precedence
+    ...(!hasCerts ? [basicSsl()] : []),
+  ],
   build: {
     outDir: '../dist/game',
     emptyOutDir: true,
