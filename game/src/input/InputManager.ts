@@ -8,15 +8,13 @@ export interface ButtonState {
   switch: boolean;
 }
 
-// Raw input state — written by keyboard or socket.io, read by game logic
 export interface ControllerState {
   movement: Movement;
   buttons: ButtonState;
 }
 
 export class InputManager {
-  private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
-  private wasd: {
+  private moveKeys: {
     up: Phaser.Input.Keyboard.Key;
     down: Phaser.Input.Keyboard.Key;
     left: Phaser.Input.Keyboard.Key;
@@ -29,7 +27,6 @@ export class InputManager {
     switch: Phaser.Input.Keyboard.Key;
   };
 
-  // Remote state written by socket.io (phone controller)
   private remoteState: ControllerState = {
     movement: { x: 0, y: 0 },
     buttons: { pass: false, shoot: false, tackle: false, switch: false },
@@ -37,25 +34,33 @@ export class InputManager {
 
   private useRemote = false;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, side: 'A' | 'B' = 'A') {
     const kb = scene.input.keyboard!;
-    this.cursors = kb.createCursorKeys();
-    // WASD repurposed as actions (FIFA-style) — movement is arrows only
-    this.wasd = {
-      up:    kb.addKey(Phaser.Input.Keyboard.KeyCodes.W), // switch
-      down:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.S), // pass
-      left:  kb.addKey(Phaser.Input.Keyboard.KeyCodes.A), // tackle
-      right: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D), // shoot
-    };
-    this.keys = {
-      pass:   this.wasd.down,                              // S
-      shoot:  this.wasd.right,                             // D (hold)
-      tackle: this.wasd.left,                              // A
-      switch: this.wasd.up,                                // W
-    };
+    const KC = Phaser.Input.Keyboard.KeyCodes;
+
+    if (side === 'A') {
+      // Team A: Arrow keys movement, WASD actions
+      const cursors = kb.createCursorKeys();
+      this.moveKeys = { up: cursors.up, down: cursors.down, left: cursors.left, right: cursors.right };
+      const w = kb.addKey(KC.W), s = kb.addKey(KC.S), a = kb.addKey(KC.A), d = kb.addKey(KC.D);
+      this.keys = { pass: s, shoot: d, tackle: a, switch: w };
+    } else {
+      // Team B keyboard: IJKL movement, U=pass O=shoot P=tackle Y=switch
+      this.moveKeys = {
+        up:    kb.addKey(KC.I),
+        down:  kb.addKey(KC.K),
+        left:  kb.addKey(KC.J),
+        right: kb.addKey(KC.L),
+      };
+      this.keys = {
+        pass:   kb.addKey(KC.U),
+        shoot:  kb.addKey(KC.O),
+        tackle: kb.addKey(KC.P),
+        switch: kb.addKey(KC.Y),
+      };
+    }
   }
 
-  // Called by socket.io when phone sends input
   applyRemoteInput(data: { joystick: { angle: number; force: number }; buttons: ButtonState }) {
     this.useRemote = true;
     const { angle, force } = data.joystick;
@@ -84,11 +89,10 @@ export class InputManager {
 
   private getKeyboardMovement(): Movement {
     let x = 0, y = 0;
-    if (this.cursors.left.isDown)  x = -1;
-    if (this.cursors.right.isDown) x =  1;
-    if (this.cursors.up.isDown)    y = -1;
-    if (this.cursors.down.isDown)  y =  1;
-    // Normalize diagonal
+    if (this.moveKeys.left.isDown)  x = -1;
+    if (this.moveKeys.right.isDown) x =  1;
+    if (this.moveKeys.up.isDown)    y = -1;
+    if (this.moveKeys.down.isDown)  y =  1;
     if (x !== 0 && y !== 0) { x *= 0.707; y *= 0.707; }
     return { x, y };
   }

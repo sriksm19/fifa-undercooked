@@ -45,7 +45,8 @@ export class MatchScene extends Phaser.Scene {
   private possession!: PossessionSystem;
   private powerBar!: PowerBar;
   private hud!: HUD;
-  private input!: InputManager;
+  private inputMgr!: InputManager;
+  private inputMgrB: InputManager | null = null;
   private socketManager!: SocketManager;
 
   // Match state
@@ -56,10 +57,19 @@ export class MatchScene extends Phaser.Scene {
   private isExtraTime = false;
   private lastTouchedTeam: 'A' | 'B' = 'A';
 
-  // Input tracking
+  // Team B human control (when not AI)
+  private teamBHuman = false;
+  private controlledB: Player | null = null;
+
+  // Input tracking — Team A
   private isCharging = false;
   private chargeStart = 0;
   private prevButtons = { pass: false, shoot: false, tackle: false, switch: false };
+
+  // Input tracking — Team B (human)
+  private isChargingB = false;
+  private chargeStartB = 0;
+  private prevButtonsB = { pass: false, shoot: false, tackle: false, switch: false };
 
   constructor() { super('MatchScene'); }
 
@@ -86,20 +96,46 @@ export class MatchScene extends Phaser.Scene {
     this.teamB = [b1, b2];
     this.gkB  = new Goalkeeper(this, 'right');
 
-    this.aiControllers = this.teamB.map(
-      (p, i) => new FieldAI(p, 'left', this.teamB.filter((_, j) => j !== i), this.teamA)
-    );
+    // Read match config passed as URL query param by the lobby
+    const params = new URLSearchParams(window.location.search);
+    const rawConfig = params.get('matchConfig');
+    const matchConfig = rawConfig ? JSON.parse(rawConfig) : null;
+    this.teamBHuman = matchConfig ? !matchConfig.teamB.ai : false;
+
+    if (this.teamBHuman) {
+      this.aiControllers = [];
+      this.inputMgrB = new InputManager(this, 'B');
+      this.controlledB = b1;
+      b1.setControlled(true);
+    } else {
+      this.aiControllers = this.teamB.map(
+        (p, i) => new FieldAI(p, 'left', this.teamB.filter((_, j) => j !== i), this.teamA)
+      );
+    }
 
     this.possession = new PossessionSystem();
     this.powerBar   = new PowerBar(this);
     this.hud        = new HUD(this);
-    this.input      = new InputManager(this);
+    this.inputMgr   = new InputManager(this, 'A');
 
     this.physics.add.collider(this.ball.sprite, this.gkA.sprite, () => this.onGKCollide('left'));
     this.physics.add.collider(this.ball.sprite, this.gkB.sprite, () => this.onGKCollide('right'));
 
+    // Player-player colliders prevent merging
+    this.physics.add.collider(this.teamA[0].sprite, this.teamA[1].sprite);
+    this.physics.add.collider(this.teamB[0].sprite, this.teamB[1].sprite);
+    this.physics.add.collider(this.teamA[0].sprite, this.teamB[0].sprite);
+    this.physics.add.collider(this.teamA[0].sprite, this.teamB[1].sprite);
+    this.physics.add.collider(this.teamA[1].sprite, this.teamB[0].sprite);
+    this.physics.add.collider(this.teamA[1].sprite, this.teamB[1].sprite);
+
     // Socket.io — receive phone controller input
-    this.socketManager = new SocketManager(this.input);
+    this.socketManager = new SocketManager(this.inputMgr, this.inputMgrB, () => {
+      if (this.matchState !== 'finished') {
+        this.scene.pause('MatchScene');
+        this.scene.launch('PauseScene');
+      }
+    });
 
     // ESC → pause menu
     this.input.keyboard!.on('keydown-ESC', () => {
@@ -143,7 +179,7 @@ export class MatchScene extends Phaser.Scene {
     this.handleBallBounds(time);
     if (this.matchState !== 'playing') return;
 
-    const state   = this.input.getState();
+    const state   = this.inputMgr.getState();
     const { buttons } = state;
 
     const passJustPressed   = !this.prevButtons.pass   && buttons.pass;
@@ -225,14 +261,90 @@ export class MatchScene extends Phaser.Scene {
       )
     );
 
+    // ── Team B human input ─────────────────────────────────────────────────────
+    if (this.teamBHuman && this.controlledB && this.inputMgrB) {
+      const stateB = this.inputMgrB.getState();
+      const btnsB  = stateB.buttons;
+
+      const passJustPressedB   = !this.prevButtonsB.pass   && btnsB.pass;
+      const shootJustReleasedB =  this.prevButtonsB.shoot  && !btnsB.shoot;
+      const tackleJustPressedB = !this.prevButtonsB.tackle && btnsB.tackle;
+      const switchJustPressedB = !this.prevButtonsB.switch && btnsB.switch;
+
+      const cpB    = this.controlledB;
+      const hasBallB = this.possession.owner === cpB;
+
+      cpB.move(stateB.movement);
+      if (hasBallB && stateB.movement.x === 0 && stateB.movement.y === 0) {
+        cpB.faceToward(PITCH.x - GOAL_DEPTH, PITCH.cy); // B attacks left
+      }
+
+      if (btnsB.shoot && hasBallB && !this.isChargingB) {
+        this.isChargingB = true;
+        this.chargeStartB = time;
+      }
+      if (this.isChargingB) {
+        const power = Math.min(1, (time - this.chargeStartB) / 1000);
+        this.powerBar.draw(cpB.x, cpB.y, power, true);
+        if (shootJustReleasedB) {
+          this.isChargingB = false;
+          this.powerBar.draw(0, 0, 0, false);
+          if (hasBallB) {
+            this.possession.release(this.ball, time);
+            const speed = KICK_SPEED_MIN + power * (KICK_SPEED_MAX - KICK_SPEED_MIN);
+            this.ball.applyKick(cpB.facingAngle, speed);
+            this.lastTouchedTeam = 'B';
+            this.reactGKs();
+          }
+        }
+      } else if (!btnsB.shoot) {
+        this.powerBar.draw(0, 0, 0, false);
+      }
+
+      if (passJustPressedB && hasBallB) {
+        const teammate = this.nearestTeammate(cpB, this.teamB);
+        if (teammate) {
+          this.possession.release(this.ball, time);
+          const angle = Math.atan2(teammate.y - cpB.y, teammate.x - cpB.x);
+          this.ball.applyKick(angle, PASS_SPEED);
+          this.lastTouchedTeam = 'B';
+          this.transferControlB(teammate);
+        }
+      }
+
+      if (switchJustPressedB) {
+        const other = this.teamB.find(p => p !== cpB);
+        if (other) this.transferControlB(other);
+      }
+
+      if (tackleJustPressedB && !cpB.isLunging) {
+        const ballOwner = this.possession.owner;
+        if (ballOwner && ballOwner !== cpB) {
+          const dist = Phaser.Math.Distance.Between(cpB.x, cpB.y, ballOwner.x, ballOwner.y);
+          if (dist <= TACKLE_RANGE) {
+            const pop = Math.atan2(ballOwner.y - cpB.y, ballOwner.x - cpB.x) + (Math.random() - 0.5) * 1.2;
+            this.possession.steal(this.ball, pop, 240, time);
+          } else {
+            cpB.startLunge();
+          }
+        } else {
+          cpB.startLunge();
+        }
+      }
+
+      this.prevButtonsB = { ...btnsB };
+    }
+
     // ── Loose ball pickup ──────────────────────────────────────────────────────
     if (!this.possession.owner) {
       this.possession.tryPickup(this.ball, [...this.teamA, ...this.teamB], time);
       if (this.possession.owner) {
         this.lastTouchedTeam = this.teamA.includes(this.possession.owner) ? 'A' : 'B';
-        // Auto-switch to Team A player who picked up the ball
         if (this.teamA.includes(this.possession.owner) && this.possession.owner !== cp) {
           this.transferControl(this.possession.owner);
+        }
+        if (this.teamBHuman && this.controlledB && this.teamB.includes(this.possession.owner) && this.possession.owner !== this.controlledB) {
+          this.transferControlB(this.possession.owner);
         }
       }
     }
@@ -257,24 +369,26 @@ export class MatchScene extends Phaser.Scene {
       body.setVelocityY(-Math.abs(body.velocity.y) * BALL_BOUNCE);
     }
 
-    // Left endline
+    // Left endline (A's goal — B attacks left)
+    // Defender (A) last touched → corner for B; attacker (B) last touched → goal kick for A
     if (this.ball.x < x - 4) {
       if (this.ball.y >= goalTop && this.ball.y <= goalBot) {
         this.onGoal('B', time);
       } else {
-        const attacking = this.lastTouchedTeam === 'B'; // B attacks left
-        attacking ? this.onCorner('B', 'left') : this.onGoalKick('A', time);
+        const defLast = this.lastTouchedTeam === 'A';
+        defLast ? this.onCorner('B', 'left') : this.onGoalKick('A', time);
       }
       return;
     }
 
-    // Right endline
+    // Right endline (B's goal — A attacks right)
+    // Defender (B) last touched → corner for A; attacker (A) last touched → goal kick for B
     if (this.ball.x > x + w + 4) {
       if (this.ball.y >= goalTop && this.ball.y <= goalBot) {
         this.onGoal('A', time);
       } else {
-        const attacking = this.lastTouchedTeam === 'A'; // A attacks right
-        attacking ? this.onCorner('A', 'right') : this.onGoalKick('B', time);
+        const defLast = this.lastTouchedTeam === 'B';
+        defLast ? this.onCorner('A', 'right') : this.onGoalKick('B', time);
       }
       return;
     }
@@ -341,17 +455,17 @@ export class MatchScene extends Phaser.Scene {
     this.freezeAll();
     this.hud.showMsg('Goal Kick');
 
-    const gk = team === 'A' ? this.gkA : this.gkB;
-    const players = team === 'A' ? this.teamA : this.teamB;
-
-    // Place ball at goal area edge
-    const ballX = team === 'A' ? PITCH.x + 52 : PITCH.x + PITCH.w - 52;
+    // Place ball further infield to prevent immediate re-exit
+    const ballX = team === 'A' ? PITCH.x + 110 : PITCH.x + PITCH.w - 110;
     this.ball.sprite.setPosition(ballX, PITCH.cy);
     (this.ball.sprite.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
 
     this.time.delayedCall(1200, () => {
       this.hud.hideMsg();
-      gk.distribute(players.map(p => ({ sprite: p.sprite })), this.ball);
+      // Always kick toward center to guarantee infield — avoid distribute() direction variance
+      const baseAngle = team === 'A' ? 0 : Math.PI;
+      const angle = baseAngle + (Math.random() - 0.5) * 0.5;
+      this.ball.applyKick(angle, 420);
       this.lastTouchedTeam = team;
       this.matchState = 'playing';
     });
@@ -418,7 +532,7 @@ export class MatchScene extends Phaser.Scene {
       fontSize: '20px', fontFamily: 'monospace', color: '#ffffff',
     }).setOrigin(0.5).setDepth(50);
 
-    this.input.keyboard.once('keydown-ENTER', () => {
+    this.input.keyboard!.once('keydown-ENTER', () => {
       text.destroy();
       this.scoreA = 0;
       this.scoreB = 0;
@@ -456,6 +570,7 @@ export class MatchScene extends Phaser.Scene {
       ? this.teamA.map(p => ({ sprite: p.sprite }))
       : this.teamB.map(p => ({ sprite: p.sprite }));
     this.time.delayedCall(80, () => {
+      if (this.matchState !== 'playing') return;
       if (!this.possession.owner) gk.distribute(players, this.ball);
     });
   }
@@ -471,6 +586,7 @@ export class MatchScene extends Phaser.Scene {
     this.gkB.sprite.setVelocity(0, 0);
     this.ball.sprite.setVelocity(0, 0);
     this.isCharging = false;
+    this.isChargingB = false;
     this.powerBar.draw(0, 0, 0, false);
   }
 
@@ -487,6 +603,13 @@ export class MatchScene extends Phaser.Scene {
     this.controlled.setControlled(false);
     this.controlled = this.teamA[0];
     this.controlled.setControlled(true);
+
+    // Reset Team B control if human
+    if (this.teamBHuman && this.controlledB) {
+      this.controlledB.setControlled(false);
+      this.controlledB = this.teamB[0];
+      this.controlledB.setControlled(true);
+    }
   }
 
   private transferControl(next: Player) {
@@ -495,6 +618,13 @@ export class MatchScene extends Phaser.Scene {
     next.setControlled(true);
     this.isCharging = false;
     this.powerBar.draw(0, 0, 0, false);
+  }
+
+  private transferControlB(next: Player) {
+    this.controlledB?.setControlled(false);
+    this.controlledB = next;
+    next.setControlled(true);
+    this.isChargingB = false;
   }
 
   private nearestTeammate(player: Player, team: Player[]): Player | null {

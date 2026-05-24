@@ -103,10 +103,10 @@ startBtn.addEventListener('click', () => {
 
 socket.on('matchStarted', (config) => {
   console.log('Match config:', config);
-  // Game runs on Vite dev server (port 5173) or same origin in production
+  const configParam = encodeURIComponent(JSON.stringify(config));
   const gameURL = window.location.port === '3000'
-    ? `http://${window.location.hostname}:5173`
-    : '/game';
+    ? `http://${window.location.hostname}:5173?matchConfig=${configParam}`
+    : `/game?matchConfig=${configParam}`;
   window.location.href = gameURL;
 });
 

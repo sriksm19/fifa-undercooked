@@ -72,6 +72,21 @@ function initController() {
 
   initJoystick();
   initButtons();
+  initUtilButtons();
+}
+
+function initUtilButtons() {
+  document.getElementById('btnPause').addEventListener('click', () => {
+    socket.emit('input', { pause: true });
+  });
+
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.();
+    }
+  });
 }
 
 // Joystick via nipplejs

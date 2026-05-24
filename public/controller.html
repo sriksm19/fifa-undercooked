@@ -152,6 +152,28 @@
     .btn-shoot   { background: #b71c1c; color: #ffebee; }
     .btn-tackle  { background: #e65100; color: #fff3e0; }
     .btn-switch  { background: #4a148c; color: #f3e5f5; }
+
+    /* Utility buttons */
+    .util-buttons {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+    }
+    .btn-util {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      color: #e8f5e9;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 7px 16px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-util:active { background: rgba(255,255,255,0.25); }
   </style>
 </head>
 <body>
@@ -175,6 +197,10 @@
   <!-- Controller -->
   <div class="screen hidden" id="controllerScreen">
     <div class="team-badge" id="teamBadge">Team A</div>
+    <div class="util-buttons">
+      <button class="btn-util" id="btnPause">⏸ Pause</button>
+      <button class="btn-util" id="btnFullscreen">⛶ Full</button>
+    </div>
     <div id="joystickZone"></div>
     <div class="buttons">
       <button class="btn btn-pass"   id="btnPass">

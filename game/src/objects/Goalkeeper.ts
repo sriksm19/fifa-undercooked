@@ -6,7 +6,7 @@ const RADIUS = 16;
 const SLIDE_SPEED = 180;
 const DIVE_SPEED = 500;
 const DIVE_LOCK = 1200;   // ms locked after dive
-const RUSH_DISTANCE = 80; // max px off line in 1v1
+const RUSH_DISTANCE = 160; // max px off line in 1v1
 
 export type GKSide = 'left' | 'right';
 
@@ -59,13 +59,15 @@ export class Goalkeeper {
       return;
     }
 
-    // 1v1 rush: attacker in penalty box with ball, no defender nearby
+    // Rush when ball + attacker enter own defensive third (45% of pitch from own goal)
+    const zoneLeft  = this.side === 'left'  ? PITCH.x                    : PITCH.x + PITCH.w * 0.55;
+    const zoneRight = this.side === 'left'  ? PITCH.x + PITCH.w * 0.45   : PITCH.x + PITCH.w;
     const penBoxLeft  = this.side === 'left'  ? PITCH.x        : PITCH.x + PITCH.w - 110;
     const penBoxRight = this.side === 'left'  ? PITCH.x + 110  : PITCH.x + PITCH.w;
-    const ballInBox   = ball.x > penBoxLeft && ball.x < penBoxRight;
+    const ballInZone    = ball.x > zoneLeft && ball.x < zoneRight;
     const attackerInBox = attackers.some(a => a.x > penBoxLeft && a.x < penBoxRight);
 
-    this.isRushing = ballInBox && attackerInBox;
+    this.isRushing = ballInZone && attackerInBox;
 
     const targetX = this.isRushing
       ? Phaser.Math.Clamp(ball.x, this.lineX - RUSH_DISTANCE, this.lineX + RUSH_DISTANCE)
