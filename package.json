@@ -10,7 +10,7 @@
     "start": "node dist/server/index.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "express": "^5.2.1",
     "nipplejs": "^0.10.1",
     "phaser": "^3.90.0",
     "qrcode": "^1.5.3",
